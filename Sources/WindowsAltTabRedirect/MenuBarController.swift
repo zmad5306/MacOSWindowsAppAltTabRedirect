@@ -2,7 +2,7 @@ import AppKit
 import ServiceManagement
 
 final class MenuBarController: NSObject {
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let statusMenuItem = NSMenuItem(title: "Starting…", action: nil, keyEquivalent: "")
     private let enabledMenuItem = NSMenuItem(title: "Enabled", action: nil, keyEquivalent: "")
     private let loginMenuItem = NSMenuItem(title: "Launch at Login", action: nil, keyEquivalent: "")
@@ -16,8 +16,8 @@ final class MenuBarController: NSObject {
 
     override init() {
         super.init()
-        statusItem.button?.image = NSImage(
-            systemSymbolName: "rectangle.connected.to.line.below",
+        statusItem.button?.image = MenuBarIcon.image(
+            active: false,
             accessibilityDescription: "Windows Alt-Tab Redirect"
         )
         statusItem.button?.toolTip = "Windows Alt-Tab Redirect"
@@ -60,10 +60,8 @@ final class MenuBarController: NSObject {
     func update(status: SessionStatus) {
         statusMenuItem.title = status.description
         let active = status == .active
-        statusItem.button?.image = NSImage(
-            systemSymbolName: active
-                ? "rectangle.connected.to.line.below.fill"
-                : "rectangle.connected.to.line.below",
+        statusItem.button?.image = MenuBarIcon.image(
+            active: active,
             accessibilityDescription: status.description
         )
         statusItem.button?.toolTip = "Windows Alt-Tab Redirect: \(status.description)"

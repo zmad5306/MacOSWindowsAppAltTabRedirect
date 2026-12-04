@@ -8,6 +8,8 @@
     <string>Windows Alt-Tab Redirect</string>
     <key>CFBundleExecutable</key>
     <string>WindowsAltTabRedirect</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.local.WindowsAltTabRedirect</string>
     <key>CFBundleInfoDictionaryVersion</key>

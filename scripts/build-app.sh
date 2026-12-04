@@ -29,6 +29,7 @@ bin_path="$("$swift_bin" build "${swift_args[@]}" -c "$configuration" --show-bin
 /bin/mkdir -p "$contents_path/MacOS" "$contents_path/Resources"
 /bin/cp "$bin_path/WindowsAltTabRedirect" "$contents_path/MacOS/WindowsAltTabRedirect"
 /bin/cp "$repo_root/Packaging/Info.plist" "$contents_path/Info.plist"
+/bin/cp "$repo_root/Packaging/AppIcon.icns" "$contents_path/Resources/AppIcon.icns"
 /usr/bin/codesign --force --deep --sign - "$bundle_path"
 /usr/bin/codesign --verify --deep --strict "$bundle_path"
 
