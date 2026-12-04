@@ -44,8 +44,11 @@ Alternatively, download its installer from the
 Open **Karabiner-Elements** and complete every item under **Setup**:
 
 1. In **System Settings > General > Login Items & Extensions**, enable:
-   - Karabiner-Elements Non-Privileged Agents v2
-   - Karabiner-Elements Privileged Daemons v2
+   - Karabiner-Elements Non-Privileged Agents
+   - Karabiner-Elements Privileged Daemons
+
+   Use the entries for the installed release. After upgrading to Karabiner 17,
+   enable **Karabiner-Elements Privileged Daemons v3** under Background App Activity.
 2. In **System Settings > Privacy & Security > Accessibility** (called
    **Device Control and Data Access** on some macOS versions), enable
    **Karabiner-Core-Service**.
@@ -141,7 +144,9 @@ adds/replaces only its managed rule. Before its first edit, it saves:
 ## Troubleshooting
 
 - **Karabiner setup required:** Open Karabiner-Elements and finish every Setup
-  item. Confirm its Driver Extension is on.
+  item. Confirm its Driver Extension is on. If this appeared after upgrading
+  to Karabiner 17, rebuild and reinstall the redirect helper so it finds the
+  CLI at its new location inside the Karabiner app.
 - **Accessibility permission required:** Enable Windows Alt-Tab Redirect in
   Privacy & Security, then relaunch it.
 - **Command+Tab opens the macOS app switcher:** The helper is not running, is
@@ -153,6 +158,27 @@ adds/replaces only its managed rule. Before its first edit, it saves:
   described above; ad-hoc signatures change with each build.
 - **Inspect status:** Runtime diagnostics are written to
   `/tmp/windows-alt-tab-redirect-status.txt`.
+
+### Recurring unresponsive Dock
+
+On November 8, 2026, suspending the redirect helper did not restore Dock
+clicks. Restarting Apple's WindowManager restored clicks while the same Dock
+process, redirect helper, and Karabiner remained running. This establishes a
+recovery for that incident; the original trigger and long-term prevention
+remain unverified. Window-ordering timeout logs also occurred after recovery,
+so those messages alone do not establish that Dock clicks are broken.
+
+System Settings also confirmed that all four Hot Corners were assigned to
+Desktop without a modifier key. At the user's request, these unused actions
+were disabled as a prevention experiment. Whether that prevents recurrence
+is not yet established.
+
+For this failure, double-click `scripts/repair-window-management.command`, or
+run it from Terminal. It captures thread samples in `dist/diagnostics`,
+restarts only the current user's WindowManager, and checks that it relaunched
+without replacing Dock. Check actual Dock clicks afterward. Use `--check` to
+inspect process IDs without restarting anything. This is a manual recovery,
+not an automatic restart service.
 
 ## Development
 

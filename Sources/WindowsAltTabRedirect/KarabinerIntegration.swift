@@ -5,24 +5,28 @@ final class KarabinerIntegration {
     static let activeVariable = "windows_alt_tab_redirect_active"
 
     private let fileManager = FileManager.default
-    private let cliURL = URL(
-        fileURLWithPath: "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli"
-    )
+    // Karabiner-Elements 17 moved the CLI into the app bundle.
+    private let cliCandidates = [
+        "/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli",
+        "/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli",
+    ]
     private lazy var configurationURL = fileManager.homeDirectoryForCurrentUser
         .appendingPathComponent(".config/karabiner/karabiner.json")
     private var prepared = false
     private var lastActive: Bool?
 
-    var isInstalled: Bool {
-        fileManager.isExecutableFile(atPath: cliURL.path)
+    private var cliURL: URL? {
+        cliCandidates.first(where: { fileManager.isExecutableFile(atPath: $0) })
+            .map { URL(fileURLWithPath: $0) }
     }
 
     func prepareIfPossible() -> Bool {
         if prepared { return true }
-        guard isInstalled else {
+        guard let cliURL else {
             Diagnostics.shared.set("karabiner", "not-installed")
             return false
         }
+        Diagnostics.shared.set("karabinerCLI", cliURL.path)
         if !fileManager.fileExists(atPath: configurationURL.path) {
             do {
                 try createInitialConfiguration()
@@ -45,23 +49,34 @@ final class KarabinerIntegration {
     }
 
     func setActive(_ active: Bool) {
-        guard prepared, lastActive != active else { return }
-        lastActive = active
+        guard prepared, lastActive != active, let cliURL else { return }
 
         let process = Process()
+        let output = Pipe()
         process.executableURL = cliURL
+        process.standardOutput = output
+        process.standardError = output
         process.arguments = [
             "--set-variables",
             "{\"\(Self.activeVariable)\":\(active ? 1 : 0)}",
         ]
         do {
             try process.run()
+            let message = String(
+                decoding: output.fileHandleForReading.readDataToEndOfFile(),
+                as: UTF8.self
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
             process.waitUntilExit()
-            Diagnostics.shared.set(
-                "karabinerVariable",
-                process.terminationStatus == 0 ? (active ? "active" : "inactive") : "failed"
-            )
+            // The v17 CLI can report an XPC error while returning exit status 0.
+            guard process.terminationStatus == 0, !message.contains("set-variables error:") else {
+                lastActive = nil
+                Diagnostics.shared.set("karabinerVariable", "failed: \(message.isEmpty ? "exit \(process.terminationStatus)" : message)")
+                return
+            }
+            lastActive = active
+            Diagnostics.shared.set("karabinerVariable", active ? "active" : "inactive")
         } catch {
+            lastActive = nil
             Diagnostics.shared.set("karabinerVariable", "failed: \(error.localizedDescription)")
         }
     }
